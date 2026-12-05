@@ -1,0 +1,1760 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PromptCraft Studio — AI Visual & Video Prompt Workbench</title>
+  <style>
+    /* ==========================================================================
+       Design Tokens & Base Reset
+       Inspired by Linear, Vercel, and xAI high-craft dark interfaces
+       ========================================================================== */
+    :root {
+      --bg-base: #09090b;
+      --bg-surface: #111114;
+      --bg-elevated: #18181c;
+      --bg-hover: rgba(255, 255, 255, 0.045);
+      --border-hairline: rgba(255, 255, 255, 0.08);
+      --border-strong: rgba(255, 255, 255, 0.16);
+      --text-primary: #fafafa;
+      --text-secondary: #a1a1aa;
+      --text-muted: #71717a;
+      --accent: #38bdf8;
+      --accent-soft: rgba(56, 189, 248, 0.12);
+      --accent-border: rgba(56, 189, 248, 0.42);
+      --danger: #f87171;
+      --danger-soft: rgba(248, 113, 113, 0.12);
+      --success: #34d399;
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+      --radius-pill: 9999px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+      --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.5), 0 12px 32px rgba(0, 0, 0, 0.35);
+      --transition: 160ms cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      min-height: 100%;
+      background-color: var(--bg-base);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: 14px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      overflow-x: hidden;
+    }
+
+    /* Subtle ambient radial glow at top of viewport */
+    body::before {
+      content: "";
+      position: fixed;
+      top: -180px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 900px;
+      height: 360px;
+      background: radial-gradient(ellipse at center, rgba(56, 189, 248, 0.08) 0%, rgba(9, 9, 11, 0) 70%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* ==========================================================================
+       Layout Shell
+       ========================================================================== */
+    .app-shell {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+      max-width: 1380px;
+      margin: 0 auto;
+      padding: 0 20px;
+    }
+
+    /* ==========================================================================
+       Top Navigation Bar
+       ========================================================================== */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 18px 0;
+      border-bottom: 1px solid var(--border-hairline);
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .brand-logo {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: linear-gradient(145deg, rgba(255, 255, 255, 0.09), rgba(255, 255, 255, 0.02));
+      border: 1px solid var(--border-strong);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
+    }
+
+    .brand-text {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .brand-title {
+      font-size: 16px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      color: var(--text-primary);
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 10px;
+      border-radius: var(--radius-pill);
+      background: var(--accent-soft);
+      border: 1px solid rgba(56, 189, 248, 0.25);
+      color: var(--accent);
+      font-size: 11px;
+      font-weight: 500;
+      letter-spacing: 0.01em;
+      white-space: nowrap;
+    }
+
+    .status-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 8px var(--accent);
+    }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    /* ==========================================================================
+       Buttons
+       ========================================================================== */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      padding: 8px 14px;
+      min-height: 36px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-hairline);
+      background: var(--bg-surface);
+      color: var(--text-primary);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background var(--transition), border-color var(--transition), color var(--transition), transform var(--transition);
+      user-select: none;
+      white-space: nowrap;
+    }
+
+    .btn:hover {
+      background: var(--bg-elevated);
+      border-color: var(--border-strong);
+    }
+
+    .btn:active {
+      transform: translateY(1px);
+    }
+
+    .btn-primary {
+      background: var(--text-primary);
+      color: #09090b;
+      border-color: var(--text-primary);
+      font-weight: 600;
+    }
+
+    .btn-primary:hover {
+      background: #e4e4e7;
+      border-color: #e4e4e7;
+    }
+
+    .btn-accent {
+      background: var(--accent-soft);
+      color: var(--accent);
+      border-color: var(--accent-border);
+    }
+
+    .btn-accent:hover {
+      background: rgba(56, 189, 248, 0.2);
+      border-color: var(--accent);
+    }
+
+    .btn-ghost {
+      background: transparent;
+      border-color: transparent;
+      color: var(--text-secondary);
+    }
+
+    .btn-ghost:hover {
+      background: var(--bg-hover);
+      color: var(--text-primary);
+      border-color: var(--border-hairline);
+    }
+
+    .btn-sm {
+      padding: 6px 10px;
+      min-height: 30px;
+      font-size: 12px;
+    }
+
+    .btn-danger-ghost {
+      background: transparent;
+      border-color: transparent;
+      color: var(--text-muted);
+    }
+
+    .btn-danger-ghost:hover {
+      background: var(--danger-soft);
+      color: var(--danger);
+      border-color: rgba(248, 113, 113, 0.25);
+    }
+
+    /* ==========================================================================
+       Main 2-Column Workbench
+       ========================================================================== */
+    .workbench {
+      display: grid;
+      grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+      gap: 24px;
+      padding: 24px 0 36px;
+      flex: 1;
+      align-items: start;
+    }
+
+    .panel {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-card);
+      overflow: hidden;
+    }
+
+    .panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border-hairline);
+      background: rgba(255, 255, 255, 0.015);
+    }
+
+    .panel-title {
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      text-transform: uppercase;
+      color: var(--text-secondary);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .panel-body {
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 22px;
+    }
+
+    /* Sticky right panel on desktop */
+    .output-panel {
+      position: sticky;
+      top: 20px;
+    }
+
+    /* ==========================================================================
+       Form Sections & Inputs
+       ========================================================================== */
+    .field-group {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .field-label-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .field-label {
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text-primary);
+    }
+
+    .field-meta {
+      font-size: 12px;
+      color: var(--text-muted);
+      font-family: var(--font-mono);
+    }
+
+    textarea, input[type="text"] {
+      width: 100%;
+      background: var(--bg-base);
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-md);
+      color: var(--text-primary);
+      font-family: inherit;
+      font-size: 14px;
+      line-height: 1.55;
+      padding: 12px 14px;
+      transition: border-color var(--transition), box-shadow var(--transition);
+      outline: none;
+    }
+
+    textarea {
+      resize: vertical;
+      min-height: 108px;
+    }
+
+    textarea::placeholder, input[type="text"]::placeholder {
+      color: var(--text-muted);
+    }
+
+    textarea:focus, input[type="text"]:focus {
+      border-color: var(--accent-border);
+      box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.12);
+    }
+
+    /* ==========================================================================
+       Selectable Style Cards & Multi-Select Chips
+       ========================================================================== */
+    .style-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .style-card {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 4px;
+      padding: 12px;
+      border-radius: var(--radius-md);
+      background: var(--bg-base);
+      border: 1px solid var(--border-hairline);
+      color: var(--text-secondary);
+      text-align: left;
+      cursor: pointer;
+      transition: all var(--transition);
+      font-family: inherit;
+    }
+
+    .style-card:hover {
+      background: var(--bg-elevated);
+      border-color: var(--border-strong);
+      color: var(--text-primary);
+    }
+
+    .style-card.active {
+      background: var(--accent-soft);
+      border-color: var(--accent-border);
+      color: var(--text-primary);
+      box-shadow: inset 0 1px 0 rgba(56, 189, 248, 0.18);
+    }
+
+    .style-card-name {
+      font-size: 13px;
+      font-weight: 600;
+      color: inherit;
+    }
+
+    .style-card-desc {
+      font-size: 11px;
+      color: var(--text-muted);
+      line-height: 1.35;
+    }
+
+    .style-card.active .style-card-desc {
+      color: #bae6fd;
+    }
+
+    .chip-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 12px;
+      border-radius: var(--radius-pill);
+      background: var(--bg-base);
+      border: 1px solid var(--border-hairline);
+      color: var(--text-secondary);
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all var(--transition);
+      user-select: none;
+    }
+
+    .chip:hover {
+      background: var(--bg-elevated);
+      border-color: var(--border-strong);
+      color: var(--text-primary);
+    }
+
+    .chip.active {
+      background: var(--accent-soft);
+      border-color: var(--accent-border);
+      color: var(--accent);
+    }
+
+    .chip-subtle {
+      padding: 4px 10px;
+      font-size: 11.5px;
+      color: var(--text-muted);
+    }
+
+    .chip-subtle:hover {
+      color: var(--text-primary);
+    }
+
+    /* ==========================================================================
+       Technical Parameters Row
+       ========================================================================== */
+    .params-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+
+    .segmented {
+      display: inline-flex;
+      background: var(--bg-base);
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-sm);
+      padding: 3px;
+      gap: 3px;
+      width: 100%;
+    }
+
+    .segmented-btn {
+      flex: 1;
+      padding: 7px 10px;
+      border: none;
+      border-radius: 6px;
+      background: transparent;
+      color: var(--text-secondary);
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all var(--transition);
+      text-align: center;
+    }
+
+    .segmented-btn:hover {
+      color: var(--text-primary);
+    }
+
+    .segmented-btn.active {
+      background: var(--bg-elevated);
+      color: var(--text-primary);
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    }
+
+    /* ==========================================================================
+       Right Panel — Tabs & Compiled Output
+       ========================================================================== */
+    .tabs {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border-hairline);
+      background: rgba(255, 255, 255, 0.015);
+    }
+
+    .tab-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 7px 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-secondary);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all var(--transition);
+    }
+
+    .tab-btn:hover {
+      color: var(--text-primary);
+      background: var(--bg-hover);
+    }
+
+    .tab-btn.active {
+      color: var(--text-primary);
+      background: var(--bg-elevated);
+      border-color: var(--border-hairline);
+    }
+
+    .tab-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 18px;
+      height: 18px;
+      padding: 0 5px;
+      border-radius: var(--radius-pill);
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-size: 11px;
+      font-weight: 600;
+      font-family: var(--font-mono);
+    }
+
+    .tab-pane {
+      display: none;
+      padding: 20px;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .tab-pane.active {
+      display: flex;
+    }
+
+    .output-box {
+      background: var(--bg-base);
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-md);
+      padding: 16px;
+      min-height: 210px;
+      max-height: 400px;
+      overflow-y: auto;
+      font-size: 14px;
+      line-height: 1.65;
+      color: var(--text-primary);
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .output-box.mono {
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      line-height: 1.6;
+    }
+
+    .empty-hint {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      min-height: 176px;
+      color: var(--text-muted);
+      gap: 8px;
+      padding: 12px;
+    }
+
+    .empty-hint strong {
+      color: var(--text-secondary);
+      font-weight: 500;
+    }
+
+    .output-meta-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      padding-top: 4px;
+    }
+
+    .metrics {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      font-size: 12px;
+      color: var(--text-muted);
+      font-family: var(--font-mono);
+    }
+
+    .metrics span strong {
+      color: var(--text-secondary);
+      font-weight: 600;
+    }
+
+    .action-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    /* JSON Syntax Highlighting */
+    .json-key { color: #7dd3fc; }
+    .json-string { color: #a7f3d0; }
+    .json-number { color: #fde68a; }
+    .json-boolean { color: #c4b5fd; }
+    .json-null { color: #fca5a5; }
+    .json-punct { color: #71717a; }
+
+    /* ==========================================================================
+       Saved Shots / Storyboard List
+       ========================================================================== */
+    .storyboard-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .storyboard-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      max-height: 440px;
+      overflow-y: auto;
+      padding-right: 2px;
+    }
+
+    .shot-card {
+      background: var(--bg-base);
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-md);
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      transition: border-color var(--transition);
+    }
+
+    .shot-card:hover {
+      border-color: var(--border-strong);
+    }
+
+    .shot-card-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .shot-title {
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--text-primary);
+      line-height: 1.4;
+    }
+
+    .shot-time {
+      font-size: 11px;
+      color: var(--text-muted);
+      font-family: var(--font-mono);
+      white-space: nowrap;
+    }
+
+    .shot-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .shot-tag {
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: var(--radius-pill);
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-hairline);
+      color: var(--text-secondary);
+    }
+
+    .shot-tag.accent {
+      background: var(--accent-soft);
+      border-color: rgba(56, 189, 248, 0.25);
+      color: var(--accent);
+    }
+
+    .shot-actions {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 8px;
+      padding-top: 4px;
+      border-top: 1px solid rgba(255, 255, 255, 0.05);
+    }
+
+    /* ==========================================================================
+       Footer
+       ========================================================================== */
+    .footer {
+      padding: 20px 0 28px;
+      border-top: 1px solid var(--border-hairline);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      color: var(--text-muted);
+      font-size: 12px;
+    }
+
+    .footer-right {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--text-muted);
+    }
+
+    /* ==========================================================================
+       Toast Notification
+       ========================================================================== */
+    .toast-container {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      z-index: 999;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      pointer-events: none;
+    }
+
+    .toast {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      padding: 10px 14px;
+      border-radius: var(--radius-md);
+      background: rgba(24, 24, 28, 0.94);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid var(--border-strong);
+      color: var(--text-primary);
+      font-size: 13px;
+      font-weight: 500;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55);
+      opacity: 0;
+      transform: translateY(10px);
+      transition: opacity 200ms ease, transform 200ms ease;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .toast-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--accent);
+      flex-shrink: 0;
+    }
+
+    .toast.warn .toast-dot {
+      background: var(--danger);
+    }
+
+    /* ==========================================================================
+       Responsive Breakpoints
+       ========================================================================== */
+    @media (max-width: 980px) {
+      .workbench {
+        grid-template-columns: 1fr;
+      }
+      .output-panel {
+        position: static;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .app-shell {
+        padding: 0 14px;
+      }
+      .style-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .params-grid {
+        grid-template-columns: 1fr;
+      }
+      .topbar-actions {
+        width: 100%;
+      }
+      .topbar-actions .btn {
+        flex: 1;
+      }
+      .toast-container {
+        left: 14px;
+        right: 14px;
+        bottom: 16px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Navigation Bar -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-logo" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="12 2 22 8.5 22 15.5 12 22 2 15.5 2 8.5 12 2"></polygon>
+            <line x1="12" y1="22" x2="12" y2="15.5"></line>
+            <polyline points="22 8.5 12 15.5 2 8.5"></polyline>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <h1 class="brand-title">PromptCraft Studio</h1>
+          <span class="status-pill">
+            <span class="status-dot"></span>
+            v1.0 &middot; Grok API Ready
+          </span>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <button type="button" class="btn btn-accent" id="btnLoadExample" title="Cycle through curated prompt examples">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 3l1.912 5.813a2 2 0 0 0 1.275 1.275L21 12l-5.813 1.912a2 2 0 0 0-1.275 1.275L12 21l-1.912-5.813a2 2 0 0 0-1.275-1.275L3 12l5.813-1.912a2 2 0 0 0 1.275-1.275L12 3z"></path>
+          </svg>
+          Load Example
+        </button>
+        <button type="button" class="btn" id="btnReset">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
+            <path d="M3 3v5h5"></path>
+          </svg>
+          Reset
+        </button>
+      </div>
+    </header>
+
+    <!-- Main 2-Column Workbench -->
+    <main class="workbench">
+      <!-- Left Panel: Prompt Builder -->
+      <section class="panel" aria-label="Prompt Builder Controls">
+        <div class="panel-header">
+          <div class="panel-title">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="4" y1="21" x2="4" y2="14"></line>
+              <line x1="4" y1="10" x2="4" y2="3"></line>
+              <line x1="12" y1="21" x2="12" y2="12"></line>
+              <line x1="12" y1="8" x2="12" y2="3"></line>
+              <line x1="20" y1="21" x2="20" y2="16"></line>
+              <line x1="20" y1="12" x2="20" y2="3"></line>
+              <line x1="1" y1="14" x2="7" y2="14"></line>
+              <line x1="9" y1="8" x2="15" y2="8"></line>
+              <line x1="17" y1="16" x2="23" y2="16"></line>
+            </svg>
+            Prompt Builder
+          </div>
+          <span class="field-meta" id="exampleIndicator">Custom Scene</span>
+        </div>
+
+        <div class="panel-body">
+          <!-- Core Subject / Scene -->
+          <div class="field-group">
+            <div class="field-label-row">
+              <label class="field-label" for="subjectInput">Core Subject &amp; Scene</label>
+              <span class="field-meta"><span id="charCount">0</span> chars</span>
+            </div>
+            <textarea
+              id="subjectInput"
+              placeholder="Describe your main subject, environment, action, and key visual details... e.g., A lone courier standing beneath a glowing ramen stall awning in rain-soaked Shinjuku at midnight."
+            ></textarea>
+          </div>
+
+          <!-- Visual Style Presets -->
+          <div class="field-group">
+            <div class="field-label-row">
+              <span class="field-label">Visual Style Preset</span>
+              <span class="field-meta">Single select</span>
+            </div>
+            <div class="style-grid" id="styleGrid"></div>
+          </div>
+
+          <!-- Camera & Motion -->
+          <div class="field-group">
+            <div class="field-label-row">
+              <span class="field-label">Camera &amp; Motion</span>
+              <span class="field-meta">Multi-select</span>
+            </div>
+            <div class="chip-wrap" id="cameraChips"></div>
+          </div>
+
+          <!-- Lighting & Mood -->
+          <div class="field-group">
+            <div class="field-label-row">
+              <span class="field-label">Lighting &amp; Mood</span>
+              <span class="field-meta">Multi-select</span>
+            </div>
+            <div class="chip-wrap" id="lightingChips"></div>
+          </div>
+
+          <!-- Technical Parameters -->
+          <div class="params-grid">
+            <div class="field-group">
+              <span class="field-label">Aspect Ratio</span>
+              <div class="segmented" id="aspectRatioGroup" role="group" aria-label="Aspect Ratio"></div>
+            </div>
+            <div class="field-group">
+              <span class="field-label">Output Mode</span>
+              <div class="segmented" id="outputModeGroup" role="group" aria-label="Output Mode"></div>
+            </div>
+          </div>
+
+          <!-- Negative Prompt -->
+          <div class="field-group">
+            <div class="field-label-row">
+              <label class="field-label" for="negativeInput">Negative Prompt</label>
+              <span class="field-meta">Optional exclusions</span>
+            </div>
+            <input
+              type="text"
+              id="negativeInput"
+              placeholder="e.g., blurry, watermark, distorted hands, low-res"
+            />
+            <div class="chip-wrap" id="negativeQuickChips"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right Panel: Live Compiled Output -->
+      <section class="panel output-panel" aria-label="Live Compiled Output">
+        <div class="tabs" role="tablist">
+          <button type="button" class="tab-btn active" role="tab" aria-selected="true" data-tab="prompt">
+            Prompt
+          </button>
+          <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="json">
+            API JSON
+          </button>
+          <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="saved">
+            Saved Shots
+            <span class="tab-badge" id="savedCountBadge">0</span>
+          </button>
+        </div>
+
+        <!-- Tab 1: Compiled Master Prompt -->
+        <div class="tab-pane active" id="tab-prompt" role="tabpanel">
+          <div class="output-box" id="compiledPromptBox"></div>
+
+          <div class="output-meta-bar">
+            <div class="metrics">
+              <span>Words: <strong id="wordCount">0</strong></span>
+              <span>Est. Tokens: <strong id="tokenCount">0</strong></span>
+            </div>
+            <div class="action-row">
+              <button type="button" class="btn" id="btnSaveShot">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path>
+                  <polyline points="17 21 17 13 7 13 7 21"></polyline>
+                  <polyline points="7 3 7 8 15 8"></polyline>
+                </svg>
+                Save to Storyboard
+              </button>
+              <button type="button" class="btn btn-primary" id="btnCopyPrompt">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                  <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                </svg>
+                Copy Prompt
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tab 2: xAI Grok API JSON Payload -->
+        <div class="tab-pane" id="tab-json" role="tabpanel">
+          <div class="output-box mono" id="jsonPreviewBox"></div>
+
+          <div class="output-meta-bar">
+            <div class="metrics">
+              <span>Endpoint: <strong>/v1/images/generations</strong></span>
+            </div>
+            <div class="action-row">
+              <button type="button" class="btn btn-primary" id="btnCopyJson">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                  <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                </svg>
+                Copy JSON
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tab 3: Saved Shots / Storyboard -->
+        <div class="tab-pane" id="tab-saved" role="tabpanel">
+          <div class="storyboard-header">
+            <span class="field-meta">Stored locally in your browser</span>
+            <button type="button" class="btn btn-sm btn-accent" id="btnExportMd">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                <polyline points="7 10 12 15 17 10"></polyline>
+                <line x1="12" y1="15" x2="12" y2="3"></line>
+              </svg>
+              Export Storyboard (.md)
+            </button>
+          </div>
+          <div class="storyboard-list" id="storyboardList"></div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Footer -->
+    <footer class="footer">
+      <span>Built as an open-source lightweight AI workflow workbench &middot; Designed for rapid prototyping &amp; xAI Grok API integration.</span>
+      <span class="footer-right">Zero-Dependency Single-File Build</span>
+    </footer>
+  </div>
+
+  <!-- Toast Container -->
+  <div class="toast-container" id="toastContainer" aria-live="polite"></div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      /* ========================================================================
+         Configuration Data & Curated Presets
+         ======================================================================== */
+      const STORAGE_KEY = "promptcraft_studio_storyboard_v1";
+
+      const STYLE_PRESETS = [
+        {
+          id: "cinematic-35mm",
+          name: "Cinematic 35mm",
+          desc: "Kodak film grain, organic halation",
+          prompt: "shot on 35mm Kodak Vision3 film, subtle natural grain, rich cinema color grading, organic halation"
+        },
+        {
+          id: "neo-tokyo",
+          name: "Neo-Tokyo Cyberpunk",
+          desc: "Wet asphalt, holographic signage",
+          prompt: "Neo-Tokyo cyberpunk aesthetic, rain-slicked surfaces, layered holographic signage, atmospheric depth"
+        },
+        {
+          id: "editorial-minimal",
+          name: "Editorial Minimal",
+          desc: "Architectural clean, luxury print",
+          prompt: "high-fashion editorial minimalism, crisp architectural composition, refined negative space, tactile textures"
+        },
+        {
+          id: "stylized-3d",
+          name: "Stylized 3D Render",
+          desc: "Octane glass, subsurface scatter",
+          prompt: "stylized 3D Octane render, physical-based materials, soft subsurface scattering, micro-surface detail"
+        },
+        {
+          id: "anime-key",
+          name: "Anime Key Visual",
+          desc: "Makoto Shinkai light & painterly sky",
+          prompt: "high-budget anime feature film key visual, intricate hand-painted backgrounds, luminous atmospheric clouds"
+        },
+        {
+          id: "documentary-macro",
+          name: "Documentary Macro",
+          desc: "Ultra-sharp lens, raw authenticity",
+          prompt: "intimate documentary macro photography, razor-sharp optical micro-detail, authentic unscripted realism"
+        }
+      ];
+
+      const CAMERA_OPTIONS = [
+        "Slow Dolly In",
+        "Handheld 24fps",
+        "Aerial Drone Sweep",
+        "Shallow DOF f/1.4",
+        "Anamorphic Lens Flare",
+        "Isometric Lock"
+      ];
+
+      const LIGHTING_OPTIONS = [
+        "Golden Hour Rim",
+        "Volumetric Fog",
+        "Neon Reflections",
+        "High-Contrast Chiaroscuro",
+        "Soft Studio Diffused"
+      ];
+
+      const ASPECT_RATIOS = ["16:9", "9:16", "1:1", "21:9"];
+      const OUTPUT_MODES = ["Image", "Video Shot"];
+
+      const NEGATIVE_QUICK_TAGS = [
+        "blurry",
+        "watermark",
+        "distorted hands",
+        "low-res",
+        "oversaturated",
+        "text artifacts"
+      ];
+
+      const EXAMPLES = [
+        {
+          label: "Example 1/3 · Cyberpunk Tokyo Rain",
+          subject: "A lone cybernetic courier pausing under a steam-filled ramen stall awning in midnight Shinjuku, translucent umbrella catching drifting rain streaks, reflections shimmering across wet obsidian asphalt",
+          style: "neo-tokyo",
+          camera: ["Slow Dolly In", "Shallow DOF f/1.4", "Anamorphic Lens Flare"],
+          lighting: ["Neon Reflections", "Volumetric Fog"],
+          aspectRatio: "21:9",
+          outputMode: "Video Shot",
+          negative: "blurry, watermark, distorted hands, low-res"
+        },
+        {
+          label: "Example 2/3 · Minimalist Product Ad",
+          subject: "A matte titanium wireless audio speaker floating slightly above a dark basalt plinth, subtle acoustic water ripples on a thin mirror pool beneath it, ultra-clean studio environment",
+          style: "editorial-minimal",
+          camera: ["Slow Dolly In", "Shallow DOF f/1.4"],
+          lighting: ["Soft Studio Diffused", "High-Contrast Chiaroscuro"],
+          aspectRatio: "1:1",
+          outputMode: "Image",
+          negative: "watermark, text artifacts, low-res, oversaturated"
+        },
+        {
+          label: "Example 3/3 · 35mm Sci-Fi Short",
+          subject: "An orbital botanist inspecting bioluminescent ferns inside a weathered glass greenhouse overlooking a distant ringed gas giant, dust motes drifting slowly through the cabin air",
+          style: "cinematic-35mm",
+          camera: ["Handheld 24fps", "Anamorphic Lens Flare"],
+          lighting: ["Golden Hour Rim", "Volumetric Fog"],
+          aspectRatio: "16:9",
+          outputMode: "Video Shot",
+          negative: "blurry, distorted hands, watermark, low-res"
+        }
+      ];
+
+      /* ========================================================================
+         Application State
+         ======================================================================== */
+      const state = {
+        subject: "",
+        style: "cinematic-35mm",
+        camera: ["Shallow DOF f/1.4"],
+        lighting: ["Volumetric Fog"],
+        aspectRatio: "16:9",
+        outputMode: "Image",
+        negative: "blurry, watermark, distorted hands, low-res",
+        activeTab: "prompt",
+        exampleIndex: -1,
+        savedShots: []
+      };
+
+      /* ========================================================================
+         DOM References
+         ======================================================================== */
+      const els = {
+        subjectInput: document.getElementById("subjectInput"),
+        charCount: document.getElementById("charCount"),
+        exampleIndicator: document.getElementById("exampleIndicator"),
+        styleGrid: document.getElementById("styleGrid"),
+        cameraChips: document.getElementById("cameraChips"),
+        lightingChips: document.getElementById("lightingChips"),
+        aspectRatioGroup: document.getElementById("aspectRatioGroup"),
+        outputModeGroup: document.getElementById("outputModeGroup"),
+        negativeInput: document.getElementById("negativeInput"),
+        negativeQuickChips: document.getElementById("negativeQuickChips"),
+        compiledPromptBox: document.getElementById("compiledPromptBox"),
+        jsonPreviewBox: document.getElementById("jsonPreviewBox"),
+        wordCount: document.getElementById("wordCount"),
+        tokenCount: document.getElementById("tokenCount"),
+        savedCountBadge: document.getElementById("savedCountBadge"),
+        storyboardList: document.getElementById("storyboardList"),
+        btnLoadExample: document.getElementById("btnLoadExample"),
+        btnReset: document.getElementById("btnReset"),
+        btnSaveShot: document.getElementById("btnSaveShot"),
+        btnCopyPrompt: document.getElementById("btnCopyPrompt"),
+        btnCopyJson: document.getElementById("btnCopyJson"),
+        btnExportMd: document.getElementById("btnExportMd"),
+        toastContainer: document.getElementById("toastContainer"),
+        tabBtns: document.querySelectorAll(".tab-btn"),
+        tabPanes: document.querySelectorAll(".tab-pane")
+      };
+
+      /* ========================================================================
+         Safe Storage Helpers
+         ======================================================================== */
+      function loadSavedShots() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return [];
+          const parsed = JSON.parse(raw);
+          return Array.isArray(parsed) ? parsed : [];
+        } catch (err) {
+          return [];
+        }
+      }
+
+      function persistSavedShots() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state.savedShots));
+        } catch (err) {
+          showToast("Local storage unavailable; kept in session", true);
+        }
+      }
+
+      /* ========================================================================
+         Prompt & Payload Compilation
+         ======================================================================== */
+      function getCompiledPrompt() {
+        const subject = state.subject.trim();
+        if (!subject) return "";
+
+        const parts = [subject];
+        const styleObj = STYLE_PRESETS.find((s) => s.id === state.style);
+        if (styleObj) parts.push(styleObj.prompt);
+
+        if (state.camera.length > 0) {
+          parts.push("camera & motion: " + state.camera.join(", "));
+        }
+        if (state.lighting.length > 0) {
+          parts.push("lighting & mood: " + state.lighting.join(", "));
+        }
+
+        const modeTag = state.outputMode === "Video Shot"
+          ? "cinematic motion continuity, 24fps temporal coherence"
+          : "ultra-detailed still frame, crisp optical clarity";
+        parts.push(modeTag);
+        parts.push("--ar " + state.aspectRatio);
+
+        return parts.join(", ");
+      }
+
+      function getApiPayload() {
+        const compiled = getCompiledPrompt();
+        const styleObj = STYLE_PRESETS.find((s) => s.id === state.style);
+        return {
+          model: state.outputMode === "Video Shot" ? "grok-imagine-video-1" : "grok-2-image-1212",
+          prompt: compiled || "<enter core subject to compile prompt>",
+          aspect_ratio: state.aspectRatio,
+          negative_prompt: state.negative.trim() || undefined,
+          metadata: {
+            workbench: "PromptCraft Studio v1.0",
+            output_mode: state.outputMode.toLowerCase().replace(" ", "_"),
+            style_preset: styleObj ? styleObj.name : "Custom",
+            camera_tags: [...state.camera],
+            lighting_tags: [...state.lighting]
+          }
+        };
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#39;");
+      }
+
+      function syntaxHighlightJson(obj) {
+        const jsonStr = JSON.stringify(obj, null, 2);
+        const escaped = escapeHtml(jsonStr);
+        return escaped.replace(
+          /("(\\u[a-zA-Z0-9]{4}|\\[^u]|[^\\"])*"(\s*:)?|\b(true|false|null)\b|-?\d+(?:\.\d*)?(?:[eE][+\-]?\d+)?)/g,
+          function (match) {
+            let cls = "json-number";
+            if (/^"/.test(match)) {
+              cls = /:$/.test(match) ? "json-key" : "json-string";
+            } else if (/true|false/.test(match)) {
+              cls = "json-boolean";
+            } else if (/null/.test(match)) {
+              cls = "json-null";
+            }
+            return '<span class="' + cls + '">' + match + "</span>";
+          }
+        );
+      }
+
+      /* ========================================================================
+         Clipboard & Toast Utilities
+         ======================================================================== */
+      function copyText(text, successMsg) {
+        if (!text) {
+          showToast("Nothing to copy yet — add a subject first", true);
+          return;
+        }
+
+        if (navigator.clipboard && window.isSecureContext) {
+          navigator.clipboard.writeText(text).then(
+            () => showToast(successMsg),
+            () => fallbackCopy(text, successMsg)
+          );
+        } else {
+          fallbackCopy(text, successMsg);
+        }
+      }
+
+      function fallbackCopy(text, successMsg) {
+        try {
+          const ta = document.createElement("textarea");
+          ta.value = text;
+          ta.setAttribute("readonly", "");
+          ta.style.position = "fixed";
+          ta.style.left = "-9999px";
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand("copy");
+          document.body.removeChild(ta);
+          showToast(successMsg);
+        } catch (err) {
+          showToast("Copy failed — please select manually", true);
+        }
+      }
+
+      function showToast(message, isWarn) {
+        const toast = document.createElement("div");
+        toast.className = "toast" + (isWarn ? " warn" : "");
+
+        const dot = document.createElement("span");
+        dot.className = "toast-dot";
+        const span = document.createElement("span");
+        span.textContent = message;
+
+        toast.appendChild(dot);
+        toast.appendChild(span);
+        els.toastContainer.appendChild(toast);
+
+        requestAnimationFrame(() => toast.classList.add("show"));
+
+        setTimeout(() => {
+          toast.classList.remove("show");
+          setTimeout(() => {
+            if (toast.parentNode) toast.parentNode.removeChild(toast);
+          }, 220);
+        }, 2400);
+      }
+
+      /* ========================================================================
+         Render Functions
+         ======================================================================== */
+      function renderControls() {
+        // Style Cards
+        els.styleGrid.innerHTML = "";
+        STYLE_PRESETS.forEach((preset) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "style-card" + (state.style === preset.id ? " active" : "");
+
+          const name = document.createElement("span");
+          name.className = "style-card-name";
+          name.textContent = preset.name;
+
+          const desc = document.createElement("span");
+          desc.className = "style-card-desc";
+          desc.textContent = preset.desc;
+
+          btn.appendChild(name);
+          btn.appendChild(desc);
+          btn.addEventListener("click", () => {
+            state.style = preset.id;
+            renderControls();
+            renderOutput();
+          });
+          els.styleGrid.appendChild(btn);
+        });
+
+        // Camera Chips
+        els.cameraChips.innerHTML = "";
+        CAMERA_OPTIONS.forEach((item) => {
+          const active = state.camera.includes(item);
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "chip" + (active ? " active" : "");
+          btn.textContent = item;
+          btn.addEventListener("click", () => {
+            if (active) {
+              state.camera = state.camera.filter((x) => x !== item);
+            } else {
+              state.camera.push(item);
+            }
+            renderControls();
+            renderOutput();
+          });
+          els.cameraChips.appendChild(btn);
+        });
+
+        // Lighting Chips
+        els.lightingChips.innerHTML = "";
+        LIGHTING_OPTIONS.forEach((item) => {
+          const active = state.lighting.includes(item);
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "chip" + (active ? " active" : "");
+          btn.textContent = item;
+          btn.addEventListener("click", () => {
+            if (active) {
+              state.lighting = state.lighting.filter((x) => x !== item);
+            } else {
+              state.lighting.push(item);
+            }
+            renderControls();
+            renderOutput();
+          });
+          els.lightingChips.appendChild(btn);
+        });
+
+        // Aspect Ratio Segmented Control
+        els.aspectRatioGroup.innerHTML = "";
+        ASPECT_RATIOS.forEach((ratio) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "segmented-btn" + (state.aspectRatio === ratio ? " active" : "");
+          btn.textContent = ratio;
+          btn.addEventListener("click", () => {
+            state.aspectRatio = ratio;
+            renderControls();
+            renderOutput();
+          });
+          els.aspectRatioGroup.appendChild(btn);
+        });
+
+        // Output Mode Segmented Control
+        els.outputModeGroup.innerHTML = "";
+        OUTPUT_MODES.forEach((mode) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "segmented-btn" + (state.outputMode === mode ? " active" : "");
+          btn.textContent = mode;
+          btn.addEventListener("click", () => {
+            state.outputMode = mode;
+            renderControls();
+            renderOutput();
+          });
+          els.outputModeGroup.appendChild(btn);
+        });
+
+        // Negative Quick Chips
+        els.negativeQuickChips.innerHTML = "";
+        NEGATIVE_QUICK_TAGS.forEach((tag) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "chip chip-subtle";
+          btn.textContent = "+ " + tag;
+          btn.addEventListener("click", () => {
+            const current = state.negative
+              .split(",")
+              .map((s) => s.trim())
+              .filter(Boolean);
+            if (!current.includes(tag)) {
+              current.push(tag);
+              state.negative = current.join(", ");
+              els.negativeInput.value = state.negative;
+              renderOutput();
+            }
+          });
+          els.negativeQuickChips.appendChild(btn);
+        });
+      }
+
+      function renderOutput() {
+        const compiled = getCompiledPrompt();
+        els.charCount.textContent = String(state.subject.length);
+
+        if (!compiled) {
+          els.compiledPromptBox.innerHTML =
+            '<div class="empty-hint">' +
+              '<strong>Your compiled prompt will appear here</strong>' +
+              '<span>Start typing a scene on the left, or click <em>Load Example</em> above to preview a curated Grok-ready shot.</span>' +
+            '</div>';
+          els.wordCount.textContent = "0";
+          els.tokenCount.textContent = "0";
+        } else {
+          els.compiledPromptBox.textContent = compiled;
+          const words = compiled.split(/\s+/).filter(Boolean).length;
+          const estTokens = Math.max(1, Math.round(words * 1.33));
+          els.wordCount.textContent = String(words);
+          els.tokenCount.textContent = String(estTokens);
+        }
+
+        // JSON Payload Tab
+        const payload = getApiPayload();
+        els.jsonPreviewBox.innerHTML = syntaxHighlightJson(payload);
+      }
+
+      function renderStoryboard() {
+        els.savedCountBadge.textContent = String(state.savedShots.length);
+        els.storyboardList.innerHTML = "";
+
+        if (state.savedShots.length === 0) {
+          els.storyboardList.innerHTML =
+            '<div class="empty-hint">' +
+              '<strong>No saved shots yet</strong>' +
+              '<span>Build a prompt and click <em>Save to Storyboard</em> to collect shots for your project.</span>' +
+            '</div>';
+          return;
+        }
+
+        state.savedShots.forEach((shot) => {
+          const card = document.createElement("article");
+          card.className = "shot-card";
+
+          const top = document.createElement("div");
+          top.className = "shot-card-top";
+
+          const title = document.createElement("div");
+          title.className = "shot-title";
+          const snippet = shot.subject.length > 92 ? shot.subject.slice(0, 92) + "..." : shot.subject;
+          title.textContent = snippet;
+
+          const time = document.createElement("span");
+          time.className = "shot-time";
+          time.textContent = shot.createdAt;
+
+          top.appendChild(title);
+          top.appendChild(time);
+
+          const tags = document.createElement("div");
+          tags.className = "shot-tags";
+
+          const styleObj = STYLE_PRESETS.find((s) => s.id === shot.style);
+          const tagItems = [
+            { label: shot.outputMode, accent: true },
+            { label: shot.aspectRatio, accent: false },
+            { label: styleObj ? styleObj.name : "Custom", accent: false }
+          ];
+
+          tagItems.forEach((t) => {
+            const el = document.createElement("span");
+            el.className = "shot-tag" + (t.accent ? " accent" : "");
+            el.textContent = t.label;
+            tags.appendChild(el);
+          });
+
+          const actions = document.createElement("div");
+          actions.className = "shot-actions";
+
+          const loadBtn = document.createElement("button");
+          loadBtn.type = "button";
+          loadBtn.className = "btn btn-sm";
+          loadBtn.textContent = "Load";
+          loadBtn.addEventListener("click", () => {
+            state.subject = shot.subject;
+            state.style = shot.style;
+            state.camera = [...shot.camera];
+            state.lighting = [...shot.lighting];
+            state.aspectRatio = shot.aspectRatio;
+            state.outputMode = shot.outputMode;
+            state.negative = shot.negative || "";
+            els.subjectInput.value = state.subject;
+            els.negativeInput.value = state.negative;
+            els.exampleIndicator.textContent = "Loaded from Storyboard";
+            renderControls();
+            renderOutput();
+            switchTab("prompt");
+            showToast("Shot loaded into workbench");
+          });
+
+          const delBtn = document.createElement("button");
+          delBtn.type = "button";
+          delBtn.className = "btn btn-sm btn-danger-ghost";
+          delBtn.textContent = "Delete";
+          delBtn.addEventListener("click", () => {
+            state.savedShots = state.savedShots.filter((s) => s.id !== shot.id);
+            persistSavedShots();
+            renderStoryboard();
+            showToast("Shot removed");
+          });
+
+          actions.appendChild(loadBtn);
+          actions.appendChild(delBtn);
+
+          card.appendChild(top);
+          card.appendChild(tags);
+          card.appendChild(actions);
+          els.storyboardList.appendChild(card);
+        });
+      }
+
+      function switchTab(tabName) {
+        state.activeTab = tabName;
+        els.tabBtns.forEach((btn) => {
+          const isTarget = btn.dataset.tab === tabName;
+          btn.classList.toggle("active", isTarget);
+          btn.setAttribute("aria-selected", String(isTarget));
+        });
+        els.tabPanes.forEach((pane) => {
+          pane.classList.toggle("active", pane.id === "tab-" + tabName);
+        });
+      }
+
+      /* ========================================================================
+         Event Listeners
+         ======================================================================== */
+      els.subjectInput.addEventListener("input", (e) => {
+        state.subject = e.target.value;
+        els.exampleIndicator.textContent = "Custom Scene";
+        renderOutput();
+      });
+
+      els.negativeInput.addEventListener("input", (e) => {
+        state.negative = e.target.value;
+        renderOutput();
+      });
+
+      els.tabBtns.forEach((btn) => {
+        btn.addEventListener("click", () => switchTab(btn.dataset.tab));
+      });
+
+      els.btnLoadExample.addEventListener("click", () => {
+        state.exampleIndex = (state.exampleIndex + 1) % EXAMPLES.length;
+        const ex = EXAMPLES[state.exampleIndex];
+        state.subject = ex.subject;
+        state.style = ex.style;
+        state.camera = [...ex.camera];
+        state.lighting = [...ex.lighting];
+        state.aspectRatio = ex.aspectRatio;
+        state.outputMode = ex.outputMode;
+        state.negative = ex.negative;
+
+        els.subjectInput.value = state.subject;
+        els.negativeInput.value = state.negative;
+        els.exampleIndicator.textContent = ex.label;
+
+        renderControls();
+        renderOutput();
+        showToast("Loaded " + ex.label);
+      });
+
+      els.btnReset.addEventListener("click", () => {
+        state.subject = "";
+        state.style = "cinematic-35mm";
+        state.camera = [];
+        state.lighting = [];
+        state.aspectRatio = "16:9";
+        state.outputMode = "Image";
+        state.negative = "";
+        state.exampleIndex = -1;
+
+        els.subjectInput.value = "";
+        els.negativeInput.value = "";
+        els.exampleIndicator.textContent = "Custom Scene";
+
+        renderControls();
+        renderOutput();
+        showToast("Workbench reset");
+      });
+
+      els.btnCopyPrompt.addEventListener("click", () => {
+        copyText(getCompiledPrompt(), "Prompt copied to clipboard");
+      });
+
+      els.btnCopyJson.addEventListener("click", () => {
+        const jsonText = JSON.stringify(getApiPayload(), null, 2);
+        copyText(jsonText, "API JSON copied to clipboard");
+      });
+
+      els.btnSaveShot.addEventListener("click", () => {
+        if (!state.subject.trim()) {
+          showToast("Add a Core Subject before saving a shot", true);
+          els.subjectInput.focus();
+          return;
+        }
+        const now = new Date();
+        const timeLabel = now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+        const newShot = {
+          id: "shot_" + Date.now(),
+          createdAt: timeLabel,
+          subject: state.subject.trim(),
+          style: state.style,
+          camera: [...state.camera],
+          lighting: [...state.lighting],
+          aspectRatio: state.aspectRatio,
+          outputMode: state.outputMode,
+          negative: state.negative.trim(),
+          compiledPrompt: getCompiledPrompt()
+        };
+        state.savedShots.unshift(newShot);
+        persistSavedShots();
+        renderStoryboard();
+        showToast("Saved to Storyboard");
+      });
+
+      els.btnExportMd.addEventListener("click", () => {
+        if (state.savedShots.length === 0) {
+          showToast("No saved shots to export", true);
+          return;
+        }
+        const lines = [
+          "# PromptCraft Studio — Storyboard Export",
+          "",
+          `Exported: ${new Date().toISOString()}`,
+          `Total Shots: ${state.savedShots.length}`,
+          ""
+        ];
+
+        state.savedShots.forEach((shot, idx) => {
+          const styleObj = STYLE_PRESETS.find((s) => s.id === shot.style);
+          lines.push(`## Shot ${idx + 1} (${shot.outputMode} · ${shot.aspectRatio})`);
+          lines.push(`- **Style:** ${styleObj ? styleObj.name : "Custom"}`);
+          if (shot.camera.length) lines.push(`- **Camera & Motion:** ${shot.camera.join(", ")}`);
+          if (shot.lighting.length) lines.push(`- **Lighting & Mood:** ${shot.lighting.join(", ")}`);
+          if (shot.negative) lines.push(`- **Negative Prompt:** ${shot.negative}`);
+          lines.push("");
+          lines.push("**Compiled Prompt:**");
+          lines.push("```text");
+          lines.push(shot.compiledPrompt || shot.subject);
+          lines.push("```");
+          lines.push("");
+        });
+
+        const blob = new Blob([lines.join("\n")], { type: "text/markdown;charset=utf-8" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = "promptcraft-storyboard.md";
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showToast("Exported promptcraft-storyboard.md");
+      });
+
+      /* ========================================================================
+         Initialize Workbench
+         ======================================================================== */
+      state.savedShots = loadSavedShots();
+      els.negativeInput.value = state.negative;
+      renderControls();
+      renderOutput();
+      renderStoryboard();
+    })();
+  </script>
+</body>
+</html>
